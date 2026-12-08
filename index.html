@@ -167,7 +167,7 @@ let peer=null,conn=null,online=false,lastSeen=0,netMsg='',G=null,lastTry=0,joinS
 let lobby={view:'start',msg:'',err:''};
 const N=p=>S.names[p]||(p?'Your friend':'Host');
 function log(t){S.log.push(t);if(S.log.length>80)S.log.shift()}
-function freshState(code,name,deals){return {code,names:[name,''],deals,dealNo:0,match:0,scores:[],phase:'lobby',hands:[[],[]],stock:[],discard:[],wild:null,wildRank:0,open:null,turn:0,step:'draw',drew:[false,false],last:[null,null],shown:[null,null],declarer:null,finish:null,result:null,ready:[false,false],first:rnd(2),log:[],guestToken:''}}
+function freshState(code,name,deals){return {code,names:[name,''],deals,dealNo:0,match:0,scores:[],phase:'lobby',hands:[[],[]],stock:[],discard:[],wild:null,wildRank:0,open:null,turn:0,step:'draw',drew:[false,false],last:[null,null],shown:[null,null],declarer:null,finish:null,result:null,ready:[false,false],first:rnd(2),log:[],guestToken:'',opened:[false,false]}}
 function startMatch(){S.match++;S.scores=[];S.dealNo=0;S.first=1-S.first;log(`New match: ${S.deals} deal${S.deals>1?'s':''}, lowest total wins`);newDeal()}
 function newDeal(){
   const d=[];
@@ -178,9 +178,19 @@ function newDeal(){
   S.discard=[d.pop()];S.open=S.discard[0];S.stock=d;
   S.dealNo++;S.turn=(S.first+S.dealNo-1)%2;S.step='draw';S.phase='play';
   S.drew=[false,false];S.last=[null,null];S.shown=[null,null];S.declarer=null;S.finish=null;S.result=null;S.ready=[false,false];
-  log(`Deal ${S.dealNo}: wild joker rank is ${rl(S.wildRank)}. ${N(S.turn)} plays first`);
+  S.opened=[false,false];checkOpen(0);checkOpen(1);
+  log(`Deal ${S.dealNo} starts with the joker closed. ${N(S.turn)} plays first`);
 }
-const canPick=()=>{const t=S.discard[S.discard.length-1];return !!t&&(!isJ(t,S.wildRank)||(t===S.open&&S.discard.length===1))};
+/* closed joker: a player sees and can use the wild joker only once their hand holds a pure sequence */
+function hasPure(hand){
+  const by={};
+  for(const c of hand){if(suit(c)==='X')continue;(by[suit(c)]=by[suit(c)]||new Set()).add(rank(c))}
+  for(const k in by){const r=by[k];if(r.has(1))r.add(14);for(let i=1;i<=12;i++)if(r.has(i)&&r.has(i+1)&&r.has(i+2))return true}
+  return false;
+}
+function checkOpen(p){if(!S.opened[p]&&hasPure(S.hands[p]))S.opened[p]=true}
+const wOf=p=>S.opened&&S.opened[p]?S.wildRank:0;
+const canPick=p=>{const t=S.discard[S.discard.length-1];if(!t)return false;const jk=suit(t)==='X'||rank(t)===wOf(p);return !jk||(t===S.open&&S.discard.length===1)};
 function perm(groups,ids){
   if(!Array.isArray(groups)||groups.length>14||!groups.every(g=>Array.isArray(g)&&g.length&&g.every(c=>typeof c==='string')))return false;
   const f=groups.flat();
@@ -189,7 +199,7 @@ function perm(groups,ids){
 function endDeal(pts,winner,text,kind){
   S.scores.push(pts);S.phase='result';S.step='done';S.ready=[false,false];
   S.result={pts,winner,text,kind,final:S.scores.length>=S.deals};
-  log(text);commit();
+  log(text);log(`The wild joker was ${rl(S.wildRank)}`);commit();
 }
 function act(p,a){
   if(!S||!a||typeof a!=='object')return;
@@ -202,13 +212,13 @@ function act(p,a){
   if(S.phase==='play'&&S.turn===p){
     if(t==='draw'&&S.step==='draw'){
       let c;
-      if(a.src==='discard'){if(!canPick())return;c=S.discard.pop();log(`${N(p)} picked ${cname(c)} from the open pile`)}
+      if(a.src==='discard'){if(!canPick(p))return;c=S.discard.pop();log(`${N(p)} picked ${cname(c)} from the open pile`)}
       else{
         if(!S.stock.length){const top=S.discard.pop();S.stock=shuffle(S.discard);S.discard=top?[top]:[];log('The closed deck ran out and was reshuffled from the open pile')}
         if(!S.stock.length)return;
         c=S.stock.pop();log(`${N(p)} drew from the closed deck`);
       }
-      S.hands[p].push(c);S.step='discard';S.drew[p]=true;S.last[p]=c;return commit();
+      S.hands[p].push(c);S.step='discard';S.drew[p]=true;S.last[p]=c;checkOpen(p);return commit();
     }
     if(t==='discard'&&S.step==='discard'&&has(a.card)){
       S.hands[p]=S.hands[p].filter(c=>c!==a.card);S.discard.push(a.card);S.turn=o;S.step='draw';S.last[p]=null;
@@ -222,24 +232,24 @@ function act(p,a){
       const rest=S.hands[p].filter(c=>c!==a.card);
       if(!perm(a.groups,rest))return;
       S.hands[p]=rest;S.finish=a.card;S.shown[p]=a.groups.map(g=>g.slice());S.declarer=p;S.last[p]=null;
-      if(judge(S.shown[p],S.wildRank).valid){S.phase='show';S.step='show';log(`${N(p)} declared! ${N(o)} is grouping their cards`);return commit()}
+      if(judge(S.shown[p],wOf(p)).valid){S.phase='show';S.step='show';log(`${N(p)} declared! ${N(o)} is grouping their cards`);return commit()}
       const arr=[0,0];arr[p]=80;
       return endDeal(arr,o,`${N(p)} made a wrong show and takes 80 points`,'wrong');
     }
   }
   if(t==='submit'&&S.phase==='show'&&p!==S.declarer&&perm(a.groups,S.hands[p])){
     S.shown[p]=a.groups.map(g=>g.slice());
-    const pts=judge(S.shown[p],S.wildRank).pts,arr=[0,0];arr[p]=pts;
+    const pts=judge(S.shown[p],wOf(p)).pts,arr=[0,0];arr[p]=pts;
     return endDeal(arr,S.declarer,`${N(S.declarer)} made a valid show. ${N(p)} takes ${pts} point${pts===1?'':'s'}`,'show');
   }
 }
 function viewFor(p){
-  let reveal=[null,null];
+  let reveal=[null,null];const over=S.phase==='show'||S.phase==='result';
   if(S.phase==='show')reveal[S.declarer]=S.shown[S.declarer];
   if(S.phase==='result'&&S.result.kind!=='drop')reveal=[0,1].map(i=>S.shown[i]||[S.hands[i].slice()]);
   return {me:p,code:S.code,names:S.names,deals:S.deals,dealNo:S.dealNo,dkey:S.match+'.'+S.dealNo,scores:S.scores,phase:S.phase,
     hand:S.hands[p].slice(),opp:S.hands[1-p].length,top:S.discard[S.discard.length-1]||null,dcount:S.discard.length,stock:S.stock.length,
-    wild:S.wild,wr:S.wildRank,turn:S.turn,step:S.step,canPick:S.phase==='play'&&canPick(),declarer:S.declarer,finish:S.finish,
+    wild:S.opened[p]||over?S.wild:null,wr:wOf(p),opened:S.opened[p],rw:over?[wOf(0),wOf(1)]:[0,0],turn:S.turn,step:S.step,canPick:S.phase==='play'&&canPick(p),declarer:S.declarer,finish:S.finish,
     reveal,result:S.result,ready:S.ready,log:S.log.slice(-40),last:S.last[p],drewMe:S.drew[p]};
 }
 function commit(){
@@ -265,8 +275,9 @@ function syncLayout(){
 const lkey=()=>role+'|'+V.code+'|'+dkey;
 function saveLayout(){if(V)store.set('rummy13-layout',{k:lkey(),l:layout})}
 function setView(v){
-  const prevTurn=V&&V.turn,prevPhase=V&&V.phase;
+  const prevTurn=V&&V.turn,prevPhase=V&&V.phase,wasOpen=V&&V.dkey===v.dkey&&V.wr;
   V=v;
+  if(v.phase==='play'&&v.wr&&!wasOpen)setTimeout(()=>flash(`Joker opened! Every ${rl(v.wr)} is now wild for you`),prevTurn===undefined?0:900);
   if(v.dkey!==dkey){dkey=v.dkey;sel.clear();modal=null;const sv=store.get('rummy13-layout');layout=(sv&&sv.k===lkey()&&Array.isArray(sv.l))?sv.l:sortLayout(v.hand,v.wr)}
   syncLayout();saveLayout();
   if(prevPhase==='play'&&v.phase==='play'&&prevTurn!==v.turn&&v.turn===v.me)flash('Your turn');
@@ -288,13 +299,13 @@ function flash(t){const el=$('#toast');el.textContent=t;el.classList.remove('hid
 function cardHTML(c,o={}){
   const s=suit(c),cls=(o.sel?' sel':'')+(o.fresh?' fresh':''),attr=` data-id="${esc(c)}"${o.hand?' tabindex="0" role="button" aria-pressed="'+!!o.sel+'"':''}`;
   if(s==='X')return `<div class="card jk${cls}"${attr} aria-label="Joker"><span class="ix">★</span><span class="jt">JOKER</span></div>`;
-  const red=s==='H'||s==='D',wild=V&&o.mark!==false&&rank(c)===V.wr;
+  const wr=o.w!==undefined?o.w:(V?V.wr:0),red=s==='H'||s==='D',wild=V&&o.mark!==false&&wr>0&&rank(c)===wr;
   return `<div class="card${red?' red':''}${cls}"${attr} aria-label="${rl(rank(c))} of ${({S:'spades',H:'hearts',D:'diamonds',C:'clubs'})[s]||''}${wild?', wild joker':''}"><span class="ix">${esc(rl(rank(c)))}<i>${SYM[s]||''}</i></span><span class="pip">${SYM[s]||''}</span>${wild?'<b class="wb">★</b>':''}</div>`;
 }
 const back='<div class="card back"></div>';
-function miniGroups(groups){
-  const j=judge(groups,V.wr);
-  return `<div class="mini">${groups.map((g,i)=>`<div class="grp"><div class="cards">${g.map(c=>cardHTML(c)).join('')}</div><div class="tag ${j.ks[i]}">${LBL[j.ks[i]]}</div></div>`).join('')}</div>`;
+function miniGroups(groups,w=V.wr){
+  const j=judge(groups,w);
+  return `<div class="mini">${groups.map((g,i)=>`<div class="grp"><div class="cards">${g.map(c=>cardHTML(c,{w})).join('')}</div><div class="tag ${j.ks[i]}">${LBL[j.ks[i]]}</div></div>`).join('')}</div>`;
 }
 function render(){
   if(drag&&drag.on){drag.pending=true;return}
@@ -323,7 +334,7 @@ function tableHTML(){
     const singles=layout.filter(g=>g.length===1).map(g=>g[0]);
     if(singles.some(c=>judge(layout.filter(g=>g[0]!==c||g.length>1),V.wr).valid))ready='<span class="chip go">Ready to declare: put your loose card on Finish</span>';
   }else if(jj.valid&&V.hand.length===13)ready='<span class="chip ok">All cards grouped</span>';
-  const oppShow=V.phase==='show'&&V.declarer===op&&V.reveal[op]?`<div class="handbox" style="background:rgba(0,0,0,.28)"><div class="sum"><span class="chip ok">${esc(on)}'s show</span></div><div class="panel" style="background:transparent;box-shadow:none;padding:4px 0;color:inherit">${miniGroups(V.reveal[op])}</div></div>`:'';
+  const oppShow=V.phase==='show'&&V.declarer===op&&V.reveal[op]?`<div class="handbox" style="background:rgba(0,0,0,.28)"><div class="sum"><span class="chip ok">${esc(on)}'s show</span></div><div class="panel" style="background:transparent;box-shadow:none;padding:4px 0;color:inherit">${miniGroups(V.reveal[op],V.rw[op])}</div></div>`:'';
   const btn=(act,label,ok,cls='')=>`<button class="${cls}" data-act="${act}"${ok?'':' disabled'}>${label}</button>`;
   let acts=btn('sort','Sort',true,'ghost')+btn('group',`Group selected${sel.size>1?' ('+sel.size+')':''}`,sel.size>1,'ghost');
   if(V.phase==='play')acts+=btn('discard','Discard',canDisc()&&sel.size===1)+btn('declare','Declare',canDisc()&&sel.size===1,'gold')+btn('drop','Drop',canDraw(),'warn');
@@ -333,11 +344,11 @@ function tableHTML(){
 ${netMsg||(!online&&role==='host')?`<div class="net">${esc(netMsg||on+' is offline. The game will continue when they reconnect with the same code.')}</div>`:''}
 <section class="opp${oppTurn?' on':''}"><div class="who">${esc(on)}<small>${oppTurn?'Playing…':V.opp+' cards'}</small></div><div class="fan">${back.repeat(Math.min(V.opp,14))}</div></section>
 <section class="piles">
-<button class="pile${canDraw()?' can':''}" data-act="stock"${canDraw()?'':' disabled'} aria-label="Draw from the closed deck"><div class="stackwrap"><div class="wildc">${cardHTML(V.wild,{mark:false})}</div>${back}</div><span>Closed deck · ${V.stock}</span></button>
+<button class="pile${canDraw()?' can':''}" data-act="stock"${canDraw()?'':' disabled'} aria-label="Draw from the closed deck"><div class="stackwrap"><div class="wildc">${V.wild?cardHTML(V.wild,{mark:false}):back}</div>${back}</div><span>Closed deck · ${V.stock}</span></button>
 <button id="discardZone" class="pile${canPk?' can':''}" data-act="pick"${canPk?'':' disabled'} aria-label="Pick from the open pile">${V.top?cardHTML(V.top):'<div class="slot">Empty</div>'}<span>Open pile · ${V.dcount}</span></button>
 <div id="finishZone" class="pile"><div class="slot">${V.finish?back:'Finish'}</div><span>Declare here</span></div>
 </section>
-<div class="wildnote">Wild joker: <b>every ${esc(rl(V.wr))}</b> of any suit, plus the printed jokers${V.top&&!V.canPick&&V.phase==='play'?' · a joker on the open pile can’t be picked':''}</div>
+<div class="wildnote">${V.wr?`Joker open: <b>every ${esc(rl(V.wr))}</b> of any suit is wild, plus the printed jokers`:V.wild?`The wild joker was <b>${esc(rl(rank(V.wild)||1))}</b>. You didn’t open it this deal`:'Joker closed: <b>make a pure sequence to open it</b>. Printed jokers always work'}${V.top&&!V.canPick&&V.phase==='play'?' · a joker on the open pile can’t be picked':''}</div>
 <p class="status" aria-live="polite">${status}</p>
 ${oppShow}
 <section class="handbox"><div class="sum"><span class="chip${jj.pure?' ok':''}">Pure sequence ${jj.pure?'✓':'needed'}</span><span class="chip${jj.seqs>1?' ok':''}">Second sequence ${jj.seqs>1?'✓':'needed'}</span><span class="chip">Points in hand: ${jj.pts}</span>${ready}</div>
@@ -354,7 +365,7 @@ function resultHTML(){
   const r=V.result,me=V.me,op=1-me,on=V.names[op]||'Your friend',tot=i=>V.scores.reduce((t,s)=>t+s[i],0);
   let head=r.winner===me?'You won this deal':`${esc(on)} won this deal`;
   if(r.final)head=tot(me)<tot(op)?'You win the match!':tot(me)>tot(op)?`${esc(on)} wins the match`:'The match is a tie';
-  const rev=[me,op].map(i=>V.reveal[i]?`<h3>${i===me?'Your cards':esc(on)+'’s cards'} · ${r.pts[i]} point${r.pts[i]===1?'':'s'}</h3>${miniGroups(V.reveal[i])}`:'').join('');
+  const rev=[me,op].map(i=>V.reveal[i]?`<h3>${i===me?'Your cards':esc(on)+'’s cards'} · ${r.pts[i]} point${r.pts[i]===1?'':'s'}</h3>${miniGroups(V.reveal[i],V.rw[i])}`:'').join('');
   const waiting=V.ready[me];
   return `<div class="panel" role="dialog" aria-label="Deal result"><h2>${head}</h2><p>${esc(r.text)}.</p>${r.final?`<p class="muted">Final score after ${V.deals} deal${V.deals>1?'s':''}: lowest total wins.</p>`:''}${rev}${scoreTable()}
 <div class="btns"><button class="gold" data-act="ready"${waiting?' disabled':''}>${waiting?`Waiting for ${esc(on)}…`:r.final?'Play again':'Next deal'}</button><button class="ghost" data-act="hideresult">View table</button></div></div>`;
@@ -376,9 +387,9 @@ function rulesHTML(){
   return `<h2>How to play Rummy 13</h2><p class="muted">Indian rummy for two players, with two decks and two printed jokers.</p>
 <h3>Goal</h3><ul><li>Each player gets 13 cards. Arrange all of them into sequences and sets, then declare.</li></ul>
 <h3>Melds</h3><ul><li><b>Pure sequence:</b> 3 or more cards in a row of one suit with no joker, like 4♥ 5♥ 6♥.</li><li><b>Sequence:</b> the same, with jokers filling gaps, like 4♥ joker 6♥.</li><li><b>Set:</b> 3 or 4 cards of one rank in different suits, like 9♠ 9♥ 9♣. Jokers can fill in.</li><li>Ace can go low (A 2 3) or high (Q K A), but not round the corner (K A 2).</li></ul>
-<h3>Jokers</h3><ul><li>The card tucked under the closed deck sets the wild joker. Every card of that rank, in any suit, is a joker. If that card is a printed joker, aces are wild.</li><li>The printed jokers are always jokers. A joker thrown on the open pile can’t be picked up, except the very first open card.</li></ul>
+<h3>Jokers (closed joker)</h3><ul><li>A card tucked face down under the closed deck sets the wild joker. Every card of that rank, in any suit, is a joker. If that card is a printed joker, aces are wild.</li><li>The wild joker is <b>closed</b> at the start of each deal. It opens for you automatically as soon as your hand holds a pure sequence, and only you see it. Your opponent has to make their own pure sequence.</li><li>Until your joker opens, wild-rank cards are ordinary cards for you. The printed jokers always work.</li><li>A printed joker on the open pile can’t be picked up, and neither can a wild card once your joker is open (the very first open card is the exception).</li></ul>
 <h3>Your turn</h3><ul><li>Draw one card from the closed deck or the open pile, then discard one.</li><li>To declare, put your 14th card on <b>Finish</b>. You need at least <b>two sequences</b>, at least one of them <b>pure</b>, and every other card in a valid set or sequence.</li><li>A wrong show costs the declarer 80 points.</li><li>You can <b>drop</b> at the start of your turn: 20 points if you haven’t drawn a card yet this deal, 40 after.</li></ul>
-<h3>Scoring</h3><ul><li>The winner of a deal scores 0. After a valid show, the other player groups their cards and scores their ungrouped cards.</li><li>Ace, K, Q and J count 10, number cards count their number, jokers count 0. Maximum 80 per deal.</li><li>With no pure sequence, every card counts. With a pure sequence but no second sequence, everything except the pure sequence counts.</li><li>After the agreed number of deals, the lowest total wins.</li></ul>`;
+<h3>Scoring</h3><ul><li>The winner of a deal scores 0. After a valid show, the other player groups their cards and scores their ungrouped cards.</li><li>Ace, K, Q and J count 10, number cards count their number, jokers count 0. If you never opened the joker, wild cards count their normal value. Maximum 80 per deal.</li><li>With no pure sequence, every card counts. With a pure sequence but no second sequence, everything except the pure sequence counts.</li><li>After the agreed number of deals, the lowest total wins.</li></ul>`;
 }
 function lobbyHTML(){
   const nm=store.get('rummy13-name')||'',sh=store.get('rummy13-host'),sg=store.get('rummy13-guest');
@@ -392,7 +403,7 @@ function lobbyHTML(){
   let res='';
   if(sh&&sh.S&&sh.S.phase!=='lobby')res+=`<div class="resume"><span>You were hosting game <b>${esc(sh.code)}</b> with ${esc(sh.S.names[1]||'a friend')} (deal ${sh.S.dealNo} of ${sh.S.deals}).</span><button class="gold sm" data-act="resumehost">Resume</button><button class="ghost sm" data-act="forgethost">Forget</button></div>`;
   if(sg&&sg.code)res+=`<div class="resume"><span>You joined game <b>${esc(sg.code)}</b>.</span><button class="gold sm" data-act="resumeguest">Rejoin</button><button class="ghost sm" data-act="forgetguest">Forget</button></div>`;
-  return `<div class="panel">${hero}<h2>Rummy 13</h2><p>Indian rummy for two, played live between two browsers. One of you creates a game, the other joins with the code.</p>
+  return `<div class="panel">${hero}<h2>Rummy 13</h2><p>Indian rummy for two with a closed joker, played live between two browsers. One of you creates a game, the other joins with the code.</p>
 <label for="nm">Your name</label><input id="nm" maxlength="16" autocomplete="nickname" value="${esc(nm)}" placeholder="e.g. Sam">${res}
 <div class="two"><div class="box"><h3>Start a game</h3><label for="deals">Number of deals</label><select id="deals">${[1,2,3,4,5,6].map(n=>`<option value="${n}"${n===3?' selected':''}>${n} deal${n>1?'s':''}</option>`).join('')}</select><button class="gold" data-act="create">Create game</button></div>
 <div class="box"><h3>Join a friend</h3><label for="code">Game code</label><input id="code" maxlength="5" autocapitalize="characters" autocomplete="off" value="${esc(hashCode)}" placeholder="5 letters"><button data-act="join">Join game</button></div></div>
@@ -550,7 +561,7 @@ document.addEventListener('click',e=>{
       const nm=lobbyName()||'Player 2',old=store.get('rummy13-guest');
       G={code,name:nm,token:(old&&old.code===code&&old.token)||newCode()+newCode()+newCode()};store.set('rummy13-guest',G);
       lobby={view:'joining',msg:'',err:''};joinStart=Date.now();startGuest();render();break}
-    case 'resumehost':{const sh=store.get('rummy13-host');if(!sh||!sh.S)break;S=sh.S;lobby={view:'hosting',msg:'',err:''};startHost(true);render();break}
+    case 'resumehost':{const sh=store.get('rummy13-host');if(!sh||!sh.S)break;S=sh.S;if(!S.opened)S.opened=[true,true];lobby={view:'hosting',msg:'',err:''};startHost(true);render();break}
     case 'resumeguest':{G=store.get('rummy13-guest');if(!G)break;const nm=lobbyName();if(nm)G.name=nm;lobby={view:'joining',msg:'',err:''};joinStart=Date.now();startGuest();render();break}
     case 'forgethost':store.del('rummy13-host');render();break;
     case 'forgetguest':store.del('rummy13-guest');render();break;
