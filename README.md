@@ -65,18 +65,33 @@ An ace can be low (A 2 3) or high (Q K A), but a sequence can't wrap round (K A 
 - With no pure sequence, every card counts. With one, cards in sequences and sets are spared and only loose cards count.
 - If you never opened the joker, wild-rank cards count their normal value.
 - After the chosen number of deals, the **lowest total wins**.
+- Press **Rematch** to play another match with the same players and the same code. If someone has gone, the host can start the rematch without them.
+
+## Arranging your hand
+
+- Drag and drop cards between groups, with a live label on each group.
+- **By suit** and **By rank** sort your cards. By rank puts cards of the same rank together, ready for sets.
+- **Auto-group** searches your hand for the arrangement that leaves the fewest points, and lays each meld out in order. Check it before you declare: it's a helper, not a rule.
 
 ## Other features
 
-- Shuffle-and-deal animation at the start of each deal.
-- Drag and drop to arrange your hand, with live labels for each group.
-- A soft ting and a short vibration when it becomes your turn. Use the **Sound** button to turn sound off.
-- **Chat** with text, emojis, 12 cartoon diplomat stickers and ready-made taunts. Every message floats across everyone's table for a few seconds, then bursts.
-- At key moments, for example when someone takes your discard or makes a wrong show, the game suggests a taunt. Nothing is sent unless you tap it.
+- Shuffle-and-deal animation at the start of each deal. Cards fly from the deck and the open pile to whoever draws them, and onto the pile when someone discards.
+- Sounds: a shuffle at the start of each deal, a card slap on every discard, a fanfare for the winner and a sad trombone for a wrong show. A soft ting and a short vibration tell you it's your turn. Use the **Sound** button to turn sound off.
+- **Chat** with text, emojis, 18 cartoon diplomat stickers (trash talk, sad and victory) and ready-made taunts. Every message floats across everyone's table for a few seconds, then bursts.
+- At key moments, for example when someone takes your discard, makes a wrong show or wins, the game suggests a taunt. Nothing is sent unless you tap it.
+- **Style**: choose an avatar, which everyone at the table sees, plus a table felt (green, blue, burgundy, purple, charcoal) and card backs, which only you see.
+- On a phone held sideways, the whole table fits on one screen with bigger cards and a fanned-out hand.
+
+## Install it as an app
+
+- **Android and Chrome on a computer:** press **Install app** on the start screen, or use the browser's install option.
+- **iPhone and iPad:** open the page in Safari, tap **Share**, then **Add to Home Screen**.
+
+The installed app opens full screen from your home screen. It still needs an internet connection to play, because the players' browsers connect over the internet.
 
 ## How it works
 
-The whole game is a single `index.html` file. It uses [PeerJS](https://peerjs.com/) to connect browsers over WebRTC. The public PeerJS server only introduces the players to each other. The host's browser holds the deck and checks every move, and each player only receives their own cards.
+The game is a single `index.html` file, plus a web app manifest, a small service worker (`sw.js`) and icons so it can be installed. It uses [PeerJS](https://peerjs.com/) to connect browsers over WebRTC. The public PeerJS server only introduces the players to each other. The host's browser holds the deck and checks every move, and each player only receives their own cards.
 
 To run it locally, serve the folder with any static file server, for example:
 
