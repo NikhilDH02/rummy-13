@@ -121,6 +121,37 @@ button.big{min-height:52px;padding:0 28px;font-size:18px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:15}#fx .card{position:absolute}
 body.intro .opp .fan,body.intro #hand,body.intro .flipbar{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.fc .in{transition:none}}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:#e5484d;color:#fff;font-size:12px;margin-left:6px;line-height:20px}
+.chat{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:#0d3326;border-left:3px solid var(--rail);z-index:30;display:flex;flex-direction:column;transform:translateX(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s;box-shadow:-12px 0 40px rgba(0,0,0,.45)}
+.chat.open{transform:none;visibility:visible;transition:transform .25s ease}
+.chat header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1);font-weight:600;font-size:18px}
+.clist{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.cempty{color:var(--muted);text-align:center;margin:auto;font-size:15px;max-width:240px}
+.msg{display:flex;flex-direction:column;align-items:flex-start;max-width:85%}.msg.mine{align-self:flex-end;align-items:flex-end}
+.msg small{color:var(--muted);font-size:13px;margin:0 6px 2px}
+.bub{background:var(--ivory);color:#1f2a24;padding:8px 12px;border-radius:14px 14px 14px 4px;font-size:15px;overflow-wrap:anywhere}
+.mine .bub{background:var(--brass);color:#2b1d00;border-radius:14px 14px 4px 14px}
+.emo{font-size:44px;line-height:1.1}
+.stk svg{width:120px;height:130px;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.ctabs{display:flex;gap:6px;padding:8px 12px 0}.ctabs button{flex:1;min-height:38px;font-size:14px}.ctabs button[aria-pressed=true]{background:var(--brass);color:#2b1d00;border-color:transparent}
+.cpick{height:min(36vh,300px);overflow:auto;padding:10px 12px}
+.egrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px}.egrid button{font-size:28px;background:transparent;min-height:46px;padding:0}.egrid button:hover{background:rgba(255,255,255,.08)}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.sgrid button{background:rgba(255,255,255,.06);padding:4px;min-height:0}.sgrid button:hover{background:rgba(255,255,255,.14)}.sgrid svg{width:100%;height:auto;display:block}
+.tlist{display:flex;flex-direction:column;gap:6px}.tlist button{background:rgba(255,255,255,.08);color:var(--ink);text-align:left;font-weight:500;padding:8px 12px;min-height:44px;border:1px solid rgba(255,255,255,.14);font-size:15px}
+.cform{display:flex;gap:8px;padding:10px 12px 14px;border-top:1px solid rgba(255,255,255,.1)}
+.cform input{flex:1;font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:var(--ink);padding:0 12px}
+#pop{position:fixed;left:50%;top:76px;z-index:45;pointer-events:none;transform:translateX(-50%)}
+#pop>div{display:flex;flex-direction:column;align-items:center;gap:4px;animation:popin .4s cubic-bezier(.2,1.5,.4,1)}
+#pop small{background:rgba(0,0,0,.55);padding:2px 10px;border-radius:999px;font-size:13px}
+#pop .bub{max-width:min(320px,86vw);font-size:17px;box-shadow:0 10px 30px rgba(0,0,0,.45)}#pop .emo{font-size:72px}
+#pop .stk svg{width:160px;height:173px}
+@keyframes popin{from{transform:scale(.3);opacity:0}}
+body.chatopen #sugg{bottom:84px}
+#sugg{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:46;width:max-content;max-width:calc(100vw - 24px)}
+.sugg{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;background:#0d3326;border:2px solid var(--brass);border-radius:14px;padding:8px 10px;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:popin .3s ease-out}
+.sugg span{color:var(--muted);font-size:14px}.sugg button{min-height:40px;font-size:14px;padding:0 12px}.sugg button svg{width:40px;height:43px;display:block}
+.sugg button.x{background:transparent;color:var(--muted);padding:0 8px}
+@media (prefers-reduced-motion:reduce){#pop>div,.sugg{animation:none}.chat{transition:none}}
 @media (max-width:600px){:root{--cw:46px;--ch:66px}.status{font-size:16px}.brand{font-size:19px}#hand{gap:10px 6px}.pill{font-size:13px;padding:4px 10px}}
 </style>
 </head>
@@ -128,6 +159,8 @@ body.intro .opp .fan,body.intro #hand,body.intro .flipbar{visibility:hidden}
 <div id="app"><p class="status">Loading Rummy 13…</p></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="ov" class="ov hidden"></div>
+<div id="pop" aria-live="polite"></div>
+<div id="sugg"></div>
 <div id="toast" class="toast hidden" role="status"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="this.remove();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
 <script>
@@ -178,6 +211,91 @@ function judge(groups,w){
   return {ks,pure,pure4,allSeq,valid,pts:Math.min(80,pts)};
 }
 const LBL={pure:'Pure sequence',seq:'Sequence',set:'Set (doesn’t count)',none:'Not a meld'};
+
+/* ---------- chat: emojis, taunts and the diplomat stickers ---------- */
+const EMO=['😂','😎','😏','😡','😭','🤡','🫡','👀','🔥','💀','🤯','🥱','🙄','🤌','💅','🙏','👏','🤝','🎁','🍵','🧂','🐢','⏰','🏆'];
+const TAUNTS=['Thanks for the card. Very generous of you.','Is this your first time holding cards?','Take your time. I’ll age gracefully.','I can smell the fear from here.','Your hand looks like a ransom note.','Bold strategy. Let’s see if it works. (It won’t.)','Are you playing rummy or 52-card pickup?','I’d drop if I were you. Just saying.','Still looking for that pure sequence?','Hurry up, the joker is getting bored.','Your strategy has strong “hope” energy.','Counting your points… I’ll need a bigger calculator.','I’ve already written my victory speech.','That discard told me everything. Everything.','Don’t worry, losing builds character.','Should I play with my eyes closed to make it fair?'];
+const CH={
+  amb:{bg:'#2f6fb0',skin:'#f1c7a0',hat:'top',suit:'#1d2433',sash:'#d22f3c',stache:1,tie:'#fff'},
+  env:{bg:'#7a4cc2',skin:'#e3ad80',hat:'bowler',suit:'#34343f',monocle:1,stache:2,tie:'#c0392b'},
+  min:{bg:'#1f8a70',skin:'#b97a4f',hair:'side',suit:'#20304a',glasses:1,tie:'#e0b04a'},
+  gen:{bg:'#b23a3a',skin:'#f0b98d',hat:'cap',suit:'#3e5b2e',medals:1,stache:1},
+  bur:{bg:'#7a6a55',skin:'#ddb08a',hair:'comb',suit:'#4a4f5a',glasses:2,tie:'#2e86de'},
+  duc:{bg:'#d06a9c',skin:'#f3cfb0',hat:'tiara',hair:'bun',suit:'#6a2c70',pearls:1}
+};
+const STK=[
+  {id:'amb-smug',who:'amb',eyes:'smug',mouth:'smirk',cap:'Untouchable.'},
+  {id:'amb-war',who:'amb',eyes:'angry',mouth:'shout',cap:'This means war',fx:'anger'},
+  {id:'env-shock',who:'env',eyes:'shock',mouth:'o',cap:'Scandalous!'},
+  {id:'env-asexp',who:'env',eyes:'smug',mouth:'flat',cap:'As expected.'},
+  {id:'min-tea',who:'min',eyes:'closed',mouth:'smirk',cap:'*sips tea*',fx:'tea'},
+  {id:'min-cry',who:'min',eyes:'cry',mouth:'frown',cap:'Talks failed'},
+  {id:'gen-sanc',who:'gen',eyes:'angry',mouth:'shout',cap:'SANCTIONS!',fx:'anger'},
+  {id:'gen-win',who:'gen',eyes:'closed',mouth:'grin',cap:'Mission done',fx:'spark'},
+  {id:'bur-veto',who:'bur',eyes:'flat',mouth:'flat',cap:'VETOED',fx:'stamp'},
+  {id:'bur-zzz',who:'bur',eyes:'sleep',mouth:'o',cap:'Your turn… zzz',fx:'zzz'},
+  {id:'duc-laugh',who:'duc',eyes:'closed',mouth:'laugh',cap:'Ha. Ha. Ha.',fx:'tears'},
+  {id:'duc-side',who:'duc',eyes:'side',mouth:'flat',cap:'Best offer?',fx:'fan'}
+];
+function stickerSVG(id){
+  const s=STK.find(x=>x.id===id);if(!s)return '';
+  const c=CH[s.who],ink='#2a1a12',st=`stroke="${ink}" stroke-width="2.6" stroke-linecap="round" fill="none"`,dot=(x,y,r=2.6)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${ink}"/>`;
+  let g=`<rect x="6" y="6" width="108" height="98" rx="24" fill="${c.bg}" stroke="#fff" stroke-width="5"/><circle cx="60" cy="48" r="40" fill="#fff" opacity=".13"/>`;
+  g+=`<rect x="54" y="66" width="12" height="12" fill="${c.skin}"/><path d="M30 101 Q30 78 60 76 Q90 78 90 101 Z" fill="${c.suit}"/>`;
+  if(c.pearls)g+=`<path d="M49 77 Q60 90 71 77 Z" fill="${c.skin}"/>`+[0,1,2,3,4,5,6].map(i=>{const a=Math.PI*(.15+.7*i/6);return `<circle cx="${(60-12*Math.cos(a)).toFixed(1)}" cy="${(78+9*Math.sin(a)).toFixed(1)}" r="2.2" fill="#fff"/>`}).join('');
+  else g+=`<path d="M50 77 L60 90 L70 77 Z" fill="#fff"/>`+(c.tie?`<path d="M58 80 L62 80 L64.5 95 L60 100 L55.5 95 Z" fill="${c.tie}"/>`:'');
+  if(c.sash)g+=`<path d="M38 82 L46 79 L86 101 L74 101 Z" fill="${c.sash}"/><circle cx="47" cy="89" r="4" fill="#f4c542"/>`;
+  if(c.medals)g+=`<rect x="31" y="79" width="13" height="5" rx="2" fill="#f4c542"/><rect x="76" y="79" width="13" height="5" rx="2" fill="#f4c542"/><rect x="40" y="84" width="5" height="6" fill="#c0392b"/><circle cx="42.5" cy="93" r="3.4" fill="#f4c542"/><rect x="47" y="84" width="5" height="6" fill="#2e86de"/><circle cx="49.5" cy="93" r="3.4" fill="#f4c542"/>`;
+  if(c.hair==='bun')g+=`<circle cx="60" cy="21" r="10" fill="#5b3a29"/>`;
+  g+=`<circle cx="37" cy="50" r="5" fill="${c.skin}"/><circle cx="83" cy="50" r="5" fill="${c.skin}"/><circle cx="60" cy="48" r="23" fill="${c.skin}"/>`;
+  if(c.hair==='side')g+=`<path d="M38 46 Q35 30 47 29 Q40 36 41.5 47 Z" fill="#dcdcdc"/><path d="M82 46 Q85 30 73 29 Q80 36 78.5 47 Z" fill="#dcdcdc"/>`;
+  if(c.hair==='comb')g+=`<path d="M38 43 Q42 23 78 28 Q60 28 44 40 Z" fill="#3b2b22"/>`;
+  if(c.hair==='bun')g+=`<path d="M37 49 Q35 24 60 25 Q85 24 83 49 Q79 34 60 33 Q41 34 37 49Z" fill="#5b3a29"/>`;
+  const E={
+    smug:`<path d="M46 47 L56 47" ${st}/><path d="M64 47 L74 47" ${st}/>${dot(51,49.5,2.3)}${dot(69,49.5,2.3)}<path d="M45 40 Q51 36 57 39" ${st}/><path d="M64 42 L75 42" ${st}/>`,
+    angry:`${dot(51,49,2.8)}${dot(69,49,2.8)}<path d="M44 40 L56 45" ${st} stroke-width="3.4"/><path d="M76 40 L64 45" ${st} stroke-width="3.4"/>`,
+    shock:`<circle cx="51" cy="48" r="5.5" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="69" cy="48" r="5.5" fill="#fff" stroke="${ink}" stroke-width="2"/>${dot(51,48,2)}${dot(69,48,2)}<path d="M45 38 Q51 33 57 37" ${st}/><path d="M63 37 Q69 33 75 38" ${st}/>`,
+    closed:`<path d="M46 50 Q51 44 56 50" ${st}/><path d="M64 50 Q69 44 74 50" ${st}/>`,
+    cry:`${dot(51,49)}${dot(69,49)}<path d="M45 43 L56 39" ${st}/><path d="M75 43 L64 39" ${st}/><path d="M49 53 Q45.5 62 49 66 Q52.5 62 49 53Z" fill="#5dade2"/><path d="M71 53 Q67.5 62 71 66 Q74.5 62 71 53Z" fill="#5dade2"/>`,
+    sleep:`<path d="M46 48 Q51 52 56 48" ${st}/><path d="M64 48 Q69 52 74 48" ${st}/>`,
+    side:`<ellipse cx="51" cy="48" rx="5.5" ry="4.2" fill="#fff" stroke="${ink}" stroke-width="1.8"/><ellipse cx="69" cy="48" rx="5.5" ry="4.2" fill="#fff" stroke="${ink}" stroke-width="1.8"/>${dot(54,48.5,2.1)}${dot(72,48.5,2.1)}<path d="M45 44 L57 44" ${st}/><path d="M63 44 L75 44" ${st}/>`,
+    flat:`<path d="M46 47 L56 47" ${st}/><path d="M64 47 L74 47" ${st}/>${dot(51,49.5,2.2)}${dot(69,49.5,2.2)}`
+  };
+  const M={
+    smirk:`<path d="M52 63 Q60 66 69 59" ${st}/>`,
+    shout:`<path d="M51 60 Q60 56 69 60 Q69 72 60 72 Q51 72 51 60Z" fill="#6b1d1d"/><path d="M53 60 Q60 58 67 60 L66 62.5 L54 62.5Z" fill="#fff"/>`,
+    o:`<ellipse cx="60" cy="64" rx="4" ry="5" fill="#6b1d1d"/>`,
+    frown:`<path d="M52 66 Q60 60 68 66" ${st}/>`,
+    grin:`<path d="M50 60 Q60 72 70 60 Z" fill="#fff" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`,
+    laugh:`<path d="M48 58 Q60 77 72 58 Z" fill="#6b1d1d"/><path d="M54 67.5 Q60 73 66 67.5 Q60 64.5 54 67.5Z" fill="#e57373"/>`,
+    flat:`<path d="M53 64 L67 64" ${st}/>`
+  };
+  g+=E[s.eyes]+M[s.mouth];
+  if(c.stache)g+=`<path d="M48 59 Q54 55 60 58.5 Q66 55 72 59 Q66 61.5 60 59.6 Q54 61.5 48 59Z" fill="${s.who==='gen'?'#8a8a8a':'#3a2a1a'}"/>`+(c.stache===2?`<path d="M48.5 59 Q44 58.5 45.5 54.5" stroke="#3a2a1a" stroke-width="2" fill="none"/><path d="M71.5 59 Q76 58.5 74.5 54.5" stroke="#3a2a1a" stroke-width="2" fill="none"/>`:'');
+  const H={
+    top:`<rect x="43" y="9" width="34" height="19" rx="3" fill="#15151a"/><rect x="43" y="22" width="34" height="5" fill="#c0392b"/><rect x="34" y="26" width="52" height="6" rx="3" fill="#15151a"/>`,
+    bowler:`<path d="M40 30 Q40 11 60 11 Q80 11 80 30 Z" fill="#202024"/><rect x="33" y="27" width="54" height="6" rx="3" fill="#202024"/>`,
+    cap:`<path d="M37 30 Q38 13 60 13 Q82 13 83 30 Z" fill="#3e5b2e"/><rect x="36" y="26" width="48" height="5" fill="#2c3f20"/><path d="M38 31 L82 31 L76 37 L44 37 Z" fill="#15151a"/><circle cx="60" cy="21" r="4.5" fill="#f4c542"/>`,
+    tiara:`<path d="M44 29 L47 18 L53 26 L60 13 L67 26 L73 18 L76 29 Z" fill="#f4c542" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><circle cx="60" cy="22" r="2.5" fill="#e74c3c"/>`
+  };
+  if(c.hat)g+=H[c.hat];
+  if(c.glasses===1)g+=`<path d="M44 49 L57 49 Q57 55.5 50.5 55.5 Q44 55.5 44 49Z M63 49 L76 49 Q76 55.5 69.5 55.5 Q63 55.5 63 49Z M57 50 L63 50" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  if(c.glasses===2)g+=`<circle cx="51" cy="48.5" r="7" fill="#fff" fill-opacity=".18" stroke="${ink}" stroke-width="2"/><circle cx="69" cy="48.5" r="7" fill="#fff" fill-opacity=".18" stroke="${ink}" stroke-width="2"/><path d="M58 48.5 L62 48.5" stroke="${ink}" stroke-width="2"/>`;
+  if(c.monocle)g+=`<circle cx="69" cy="48" r="7.5" fill="#fff" fill-opacity=".22" stroke="#d4af37" stroke-width="2.5"/><path d="M76.5 50 Q83 63 78 78" stroke="#d4af37" stroke-width="1.5" fill="none"/>`;
+  const F={
+    anger:`<g stroke="#e53935" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M88 17 Q92 21 88 25"/><path d="M100 17 Q96 21 100 25"/><path d="M90 15 Q94 19 98 15"/><path d="M90 27 Q94 23 98 27"/></g>`,
+    tea:`<path d="M78 84 L96 84 L94 98 Q87 102 80 98 Z" fill="#fff" stroke="${ink}" stroke-width="2"/><path d="M96 87 Q102 88 100 94 Q98 96 95 95" fill="none" stroke="${ink}" stroke-width="2"/><g stroke="#fff" stroke-width="2" fill="none" opacity=".85" stroke-linecap="round"><path d="M84 80 Q81 75 85 70"/><path d="M90 80 Q87 75 91 70"/></g>`,
+    stamp:`<g transform="rotate(-14 86 87)"><rect x="66" y="78" width="42" height="18" rx="3" fill="#fff" fill-opacity=".88" stroke="#d0021b" stroke-width="3"/><text x="87" y="91.5" text-anchor="middle" font-size="12" font-weight="800" fill="#d0021b" font-family="Outfit,system-ui,sans-serif">VETO</text></g>`,
+    zzz:`<g fill="#fff" font-weight="800" font-family="Outfit,system-ui,sans-serif"><text x="82" y="38" font-size="11">z</text><text x="89" y="31" font-size="14">Z</text><text x="97" y="24" font-size="16">Z</text></g>`,
+    tears:`<path d="M41 49 Q37 54.5 40.5 58 Q44 54.5 41 49Z" fill="#5dade2"/><path d="M79 49 Q83 54.5 79.5 58 Q76 54.5 79 49Z" fill="#5dade2"/>`,
+    fan:`<path d="M60 82 L35 60 A33 33 0 0 1 72 55 Z" fill="#f9d5e5" stroke="#8e3b63" stroke-width="2" stroke-linejoin="round"/><g stroke="#8e3b63" stroke-width="1.2"><path d="M60 82 L43 56"/><path d="M60 82 L53 53"/><path d="M60 82 L63 53"/></g>`,
+    spark:`<path d="M95 18 L97 24 L103 26 L97 28 L95 34 L93 28 L87 26 L93 24Z" fill="#fff"/><path d="M24 22 L25.3 26 L29 27 L25.3 28 L24 32 L22.7 28 L19 27 L22.7 26Z" fill="#fff"/>`
+  };
+  if(s.fx)g+=F[s.fx];
+  const fs=Math.min(14,100/(s.cap.length*.56));
+  g+=`<rect x="8" y="101" width="104" height="25" rx="12.5" fill="#fff" stroke="#1d1d1d" stroke-width="2.5"/><text x="60" y="${(113.5+fs*.36).toFixed(1)}" text-anchor="middle" font-size="${fs.toFixed(1)}" font-weight="800" fill="#1d1d1d" font-family="Outfit,system-ui,sans-serif">${esc(s.cap)}</text>`;
+  return `<svg viewBox="0 0 120 130" role="img" aria-label="${esc(s.cap)} sticker">${g}</svg>`;
+}
 
 /* ---------- host game engine (host is player 0, guest is player 1) ---------- */
 let S=null,role=null,V=null,layout=[],sel=new Set(),dkey='',modal=null,hideResult='',flipped=true,flipping=0,intro=false;
@@ -268,6 +386,19 @@ function act(p,a){
     return endDeal(arr,S.declarer,`${N(S.declarer)} made a valid show. ${N(p)} takes ${pts} point${pts===1?'':'s'}`,'show');
   }
 }
+const chatRate=[[],[]];
+function addChat(p,m){
+  if(!S||!m||typeof m!=='object')return;
+  const now=Date.now();chatRate[p]=chatRate[p].filter(t=>now-t<4000);if(chatRate[p].length>=6)return;
+  let k=m.k,v=m.v;
+  if(k==='text'){v=String(v||'').replace(/\s+/g,' ').trim().slice(0,200);if(!v)return}
+  else if(k==='emoji'){if(!EMO.includes(v))return}
+  else if(k==='sticker'){if(!STK.some(x=>x.id===v))return}
+  else return;
+  chatRate[p].push(now);
+  S.chat=S.chat||[];S.chatN=(S.chatN||0)+1;S.chat.push({n:S.chatN,f:p,k,v});if(S.chat.length>60)S.chat.shift();
+  commit();
+}
 function viewFor(p){
   let reveal=[null,null];const over=S.phase==='show'||S.phase==='result';
   if(S.phase==='show')reveal[S.declarer]=S.shown[S.declarer];
@@ -275,7 +406,7 @@ function viewFor(p){
   return {me:p,code:S.code,names:S.names,deals:S.deals,decks:S.decks===1?1:2,picker:S.picker,dealNo:S.dealNo,dkey:S.match+'.'+S.dealNo,scores:S.scores,phase:S.phase,
     hand:S.hands[p].slice(),opp:S.hands[1-p].length,top:S.discard[S.discard.length-1]||null,dcount:S.discard.length,stock:S.stock.length,
     wild:S.opened[p]||over?S.wild:null,wr:wOf(p),opened:S.opened[p],rw:over?[wOf(0),wOf(1)]:[0,0],turn:S.turn,step:S.step,canPick:S.phase==='play'&&canPick(p),declarer:S.declarer,finish:S.finish,
-    reveal,result:S.result,ready:S.ready,log:S.log.slice(-40),last:S.last[p],drewMe:S.drew[p]};
+    reveal,result:S.result,ready:S.ready,log:S.log.slice(-40),last:S.last[p],drewMe:S.drew[p],chat:(S.chat||[]).slice(-50)};
 }
 function commit(){
   store.set('rummy13-host',{code:S.code,S});
@@ -312,9 +443,95 @@ function setView(v){
     fresh=!saved&&v.phase==='pick';
   }
   syncLayout();saveLayout();
+  chatIncoming(v);detectTaunts(prev,v);
   if(prev&&isMine&&!wasMine&&!fresh){ting();flash('Your turn')}
   if(fresh)runIntro();else render();
 }
+/* ---------- chat panel, incoming pops and taunt suggestions ---------- */
+let chatOpen=false,chatTab='stickers',seenChat=0,lastPopN=null,chatListKey='',popT=0,sugg=null,suggT=0,oppTurnAt=0,slowDone=true;
+const chatMax=v=>(v.chat||[]).reduce((m,x)=>Math.max(m,x.n),0);
+const seenKey=()=>'rummy13-seen-'+role+'-'+(V&&V.code);
+function sendChat(m){
+  if(role==='host')addChat(0,m);
+  else if(conn&&conn.open){try{conn.send({t:'chat',m})}catch(e){flash('Not connected. Reconnecting…')}}
+  else flash('Not connected. Reconnecting…');
+}
+function itemHTML(m){return m.k==='sticker'?`<div class="stk">${stickerSVG(m.v)}</div>`:m.k==='emoji'?`<div class="emo">${esc(m.v)}</div>`:`<div class="bub">${esc(m.v)}</div>`}
+function chatIncoming(v){
+  const mx=chatMax(v);
+  if(lastPopN===null){lastPopN=mx;const sv=store.get(seenKey());seenChat=typeof sv==='number'?sv:mx;return}
+  const fresh=(v.chat||[]).filter(m=>m.n>lastPopN&&m.f!==v.me);lastPopN=Math.max(lastPopN,mx);
+  if(!fresh.length)return;
+  blip();
+  if(chatOpen)return;
+  const m=fresh[fresh.length-1],el=$('#pop');
+  el.innerHTML=`<div><small>${esc(v.names[1-v.me]||'Your friend')}</small>${itemHTML(m)}</div>`;
+  clearTimeout(popT);popT=setTimeout(()=>{el.innerHTML=''},m.k==='text'?4500:3500);
+}
+function blip(){
+  if(!soundOn)return;const a=audio();if(!a)return;const t=a.currentTime,o=a.createOscillator(),g=a.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1320,t+.09);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.14,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.25);
+  o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.3);
+}
+const SUGG={
+  gift:[{k:'text',v:'Thanks for the gift 🎁'},{k:'text',v:'You shouldn’t have. Really.'},{k:'sticker',v:'env-asexp'}],
+  took:[{k:'text',v:'Enjoy my leftovers 🍽️'},{k:'text',v:'Ah yes, my trash. Treasure it.'},{k:'sticker',v:'min-tea'}],
+  drop:[{k:'text',v:'Running away already? 🏃'},{k:'text',v:'A strategic retreat, they call it 🏳️'},{k:'sticker',v:'duc-laugh'}],
+  wrong:[{k:'text',v:'80 points! Collect your prize 😂'},{k:'text',v:'Declared with confidence. Wrong, but confident.'},{k:'sticker',v:'bur-veto'}],
+  win:[{k:'text',v:'Too easy 😎'},{k:'text',v:'Better luck next deal. You’ll need it.'},{k:'sticker',v:'gen-win'}],
+  slow:[{k:'text',v:'Tick tock ⏰'},{k:'text',v:'Take your time. I’ll age gracefully.'},{k:'sticker',v:'bur-zzz'}]
+};
+function suggest(kind){sugg=SUGG[kind];clearTimeout(suggT);suggT=setTimeout(()=>{sugg=null;renderSugg()},12000);renderSugg()}
+function useful(c,hand,w){
+  if(isJ(c,w))return true;if(suit(c)==='X')return false;
+  const rs=new Set(hand.filter(h=>suit(h)===suit(c)&&!isJ(h,w)).map(rank)),r=rank(c),near=[r-2,r-1,r+1,r+2].map(x=>x===14?1:x).filter(x=>rs.has(x)).length;
+  return near>=2;
+}
+function detectTaunts(prev,v){
+  const me=v.me,op=1-me;
+  if(v.phase==='play'&&v.turn===op&&(!prev||prev.turn!==v.turn||prev.dkey!==v.dkey||prev.phase!=='play')){oppTurnAt=Date.now();slowDone=false}
+  if(!prev)return;
+  if(v.phase==='result'&&prev.phase!=='result'&&v.result){const r=v.result;if(r.winner!==me)return;return suggest(r.kind==='wrong'?'wrong':r.kind==='drop'?'drop':'win')}
+  if(prev.dkey!==v.dkey||v.phase!=='play'||prev.phase!=='play')return;
+  if(prev.turn===op&&prev.step==='draw'&&v.turn===op&&v.step==='discard'&&v.dcount===prev.dcount-1)return suggest('took');
+  if(prev.turn===op&&v.turn===me&&v.top&&v.top!==prev.top&&flipped&&useful(v.top,v.hand,v.wr))return suggest('gift');
+}
+setInterval(()=>{if(V&&V.phase==='play'&&V.turn!==V.me&&!slowDone&&oppTurnAt&&Date.now()-oppTurnAt>45000){slowDone=true;suggest('slow')}},5000);
+function renderSugg(){
+  const el=$('#sugg');
+  if(!sugg||!V){el.innerHTML='';return}
+  el.innerHTML=`<div class="sugg" role="group" aria-label="Taunt suggestions"><span>Say it:</span>${sugg.map((m,i)=>`<button data-act="sg" data-i="${i}">${m.k==='sticker'?stickerSVG(m.v):esc(m.v)}</button>`).join('')}<button class="x" data-act="sgx" aria-label="Dismiss suggestions">✕</button></div>`;
+}
+function buildChat(){
+  const el=document.createElement('aside');el.id='chat';el.className='chat';el.setAttribute('aria-label','Chat');
+  el.innerHTML=`<header><span>Chat</span><button class="ghost sm" data-act="chatclose">Close</button></header><div class="clist" id="clist"></div><div class="ctabs" role="tablist"><button class="ghost" data-act="ctab" data-tab="stickers">Stickers</button><button class="ghost" data-act="ctab" data-tab="emoji">Emoji</button><button class="ghost" data-act="ctab" data-tab="taunts">Taunts</button></div><div class="cpick" id="cpick"></div><form class="cform" id="cform" autocomplete="off"><input id="cinput" maxlength="200" placeholder="Say something…" aria-label="Message"><button class="gold" type="submit">Send</button></form>`;
+  document.body.appendChild(el);
+}
+function renderChat(){
+  let el=$('#chat');
+  if(!V){if(el)el.classList.remove('open');chatOpen=false;document.body.classList.remove('chatopen');return}
+  if(!el){buildChat();el=$('#chat')}
+  el.classList.toggle('open',chatOpen);document.body.classList.toggle('chatopen',chatOpen);
+  const list=V.chat||[],key=chatTab+'|'+chatMax(V)+'|'+list.length;
+  if(key!==chatListKey){
+    const me=V.me,on=V.names[1-me]||'Your friend';
+    $('#clist').innerHTML=list.length?list.map((m,i)=>`<div class="msg${m.f===me?' mine':''}">${i&&list[i-1].f===m.f?'':`<small>${m.f===me?'You':esc(on)}</small>`}${itemHTML(m)}</div>`).join(''):'<p class="cempty">No messages yet. Send a sticker to break the ice, or to break their spirit.</p>';
+    $('#clist').scrollTop=1e6;
+    el.querySelectorAll('.ctabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===chatTab));
+    $('#cpick').innerHTML=chatTab==='emoji'?`<div class="egrid">${EMO.map(e=>`<button data-act="cemo" data-v="${e}" aria-label="Send ${e}">${e}</button>`).join('')}</div>`
+      :chatTab==='taunts'?`<div class="tlist">${TAUNTS.map((t,i)=>`<button data-act="ctaunt" data-i="${i}">${esc(t)}</button>`).join('')}</div>`
+      :`<div class="sgrid">${STK.map(x=>`<button data-act="cstk" data-v="${x.id}" aria-label="Send sticker: ${esc(x.cap)}">${stickerSVG(x.id)}</button>`).join('')}</div>`;
+    chatListKey=key;
+  }
+  markSeen();
+}
+function markSeen(){if(chatOpen&&V){const mx=chatMax(V);if(mx!==seenChat){seenChat=mx;store.set(seenKey(),mx)}}}
+const unread=()=>V?(V.chat||[]).filter(m=>m.f!==V.me&&m.n>seenChat).length:0;
+document.addEventListener('submit',e=>{
+  if(e.target.id!=='cform')return;e.preventDefault();
+  const i=$('#cinput'),v=i.value.trim();if(!v)return;sendChat({k:'text',v});i.value='';
+});
 /* sound: a soft "ting" when it becomes your turn, a quiet flick for dealt cards */
 let actx=null,soundOn=store.get('rummy13-sound')!==false;
 function audio(){
@@ -397,13 +614,15 @@ function miniGroups(groups,w=V.wr){
 function render(){
   if(drag&&drag.on){drag.pending=true;return}
   const ov=$('#ov');
-  if(!V){$('#app').innerHTML='';ov.innerHTML=lobbyHTML();ov.classList.remove('hidden');document.title='Rummy 13';return}
+  if(!V){$('#app').innerHTML='';ov.innerHTML=lobbyHTML();ov.classList.remove('hidden');document.title='Rummy 13';renderChat();renderSugg();return}
+  markSeen();
   $('#app').innerHTML=tableHTML();
   let m='';
   if(modal)m=modalHTML();
   else if(V.phase==='result'&&hideResult!==dkey)m=resultHTML();
   ov.innerHTML=m;ov.classList.toggle('hidden',!m);
   document.title=(myTurn()?'● Your turn · ':'')+'Rummy 13';
+  renderChat();renderSugg();
 }
 function tableHTML(){
   const me=V.me,op=1-me,on=V.names[op]||'Your friend',tot=i=>V.scores.reduce((t,s)=>t+s[i],0);
@@ -431,7 +650,7 @@ function tableHTML(){
   if(V.phase==='play')acts+=btn('discard','Discard',canDisc()&&sel.size===1)+btn('declare','Declare',canDisc()&&sel.size===1,'gold')+btn('drop','Drop',canDraw(),'warn');
   if(V.phase==='show'&&V.declarer!==me)acts+=btn('submit','Submit my groups',true,'gold');
   if(V.phase==='result')acts+=btn('showresult','Show results',true,'gold');
-  return `<div class="bar"><div class="brand">Rummy <span>13</span></div><span class="pill">Deal ${V.dealNo} of ${V.deals}</span><span class="pill">You ${tot(me)} · ${esc(on)} ${tot(op)} pts</span><span class="sp"></span><button class="ghost sm" data-act="sound" aria-pressed="${soundOn}">Sound ${soundOn?'on':'off'}</button><span class="pill"><i class="dot${online?'':' off'}"></i>${online?'Connected':'Offline'} · ${esc(V.code)}</span><button class="ghost sm" data-act="rules">Rules</button><button class="ghost sm" data-act="leave">Leave</button></div>
+  return `<div class="bar"><div class="brand">Rummy <span>13</span></div><span class="pill">Deal ${V.dealNo} of ${V.deals}</span><span class="pill">You ${tot(me)} · ${esc(on)} ${tot(op)} pts</span><span class="sp"></span><button class="ghost sm" data-act="sound" aria-pressed="${soundOn}">Sound ${soundOn?'on':'off'}</button><span class="pill"><i class="dot${online?'':' off'}"></i>${online?'Connected':'Offline'} · ${esc(V.code)}</span><button class="ghost sm" data-act="rules">Rules</button><button class="ghost sm" data-act="chat" aria-label="Chat${unread()?', '+unread()+' unread':''}">Chat${unread()?`<b class="badge">${unread()}</b>`:''}</button><button class="ghost sm" data-act="leave">Leave</button></div>
 ${netMsg||(!online&&role==='host')?`<div class="net">${esc(netMsg||on+' is offline. The game will continue when they reconnect with the same code.')}</div>`:''}
 <section class="opp${oppTurn?' on':''}"><div class="who">${esc(on)}<small>${oppTurn?'Playing…':V.opp+' cards'}</small></div><div class="fan">${back.repeat(Math.min(V.opp,14))}</div></section>
 ${picking?`<section class="piles"><div id="deckSpot" class="pile"><div class="stackwrap" style="width:var(--cw)">${back}</div><span>Deck · ${V.stock}</span></div></section>${iPick&&!intro?`<section class="pickbox"><h3>Choose the joker</h3><p>Tap any card. It goes face down under the deck, and nobody sees it until their joker opens.</p><div class="spread">${Array.from({length:Math.min(V.stock,40)},(x,i)=>`<button data-act="jk" data-i="${i}" data-n="${Math.min(V.stock,40)}" aria-label="Card ${i+1}">${back}</button>`).join('')}</div></section>`:''}`:`<section class="piles">
@@ -481,6 +700,7 @@ function rulesHTML(){
 <h3>Melds</h3><ul><li><b>Pure sequence:</b> 3 or more cards in a row of one suit with no joker, like 4♥ 5♥ 6♥.</li><li><b>Sequence:</b> the same, with jokers filling gaps, like 4♥ joker 6♥.</li><li>Ace can go low (A 2 3) or high (Q K A), but not round the corner (K A 2).</li></ul>
 <h3>Jokers (closed joker)</h3><ul><li>A card tucked face down under the closed deck sets the wild joker. Every card of that rank, in any suit, is a joker. If that card is a printed joker, aces are wild.</li><li>The wild joker is <b>closed</b> at the start of each deal. It opens for you automatically as soon as your hand holds a pure sequence, and only you see it. Your opponent has to make their own pure sequence.</li><li>Until your joker opens, wild-rank cards are ordinary cards for you. The printed jokers always work.</li><li>A printed joker on the open pile can’t be picked up, and neither can a wild card once your joker is open (the very first open card is the exception).</li></ul>
 <h3>Your turn</h3><ul><li>Draw one card from the closed deck or the open pile, then discard one.</li><li>To declare, put your 14th card on <b>Finish</b>. Every group must be a sequence, and one of them must be a <b>pure sequence of at least 4 cards</b>.</li><li>When your friend finishes their turn you hear a soft ting. Use the <b>Sound</b> button to turn it off.</li><li>A wrong show costs the declarer 80 points.</li><li>You can <b>drop</b> at the start of your turn: 20 points if you haven’t drawn a card yet this deal, 40 after.</li></ul>
+<h3>Chat and trash talk</h3><ul><li>Press <b>Chat</b> to send messages, emojis, diplomat stickers and ready-made taunts. Your friend’s messages pop up on the table.</li><li>At key moments, like when your friend throws you a useful card, takes your discard, drops or makes a wrong show, the game suggests a taunt. Nothing is sent unless you tap it.</li></ul>
 <h3>Scoring</h3><ul><li>The winner of a deal scores 0. After a valid show, the other player groups their cards and scores their ungrouped cards.</li><li>Ace, K, Q and J count 10, number cards count their number, jokers count 0. If you never opened the joker, wild cards count their normal value. Maximum 80 per deal.</li><li>With no pure sequence, every card counts. With one, cards in sequences are spared and everything else (sets and loose cards) counts.</li><li>After the agreed number of deals, the lowest total wins.</li></ul>`;
 }
 function lobbyHTML(){
@@ -557,6 +777,7 @@ document.addEventListener('keydown',e=>{
   const c=e.target.closest&&e.target.closest('#hand .card');
   if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const id=c.dataset.id;toggle(id);const n=document.querySelector(`#hand .card[data-id="${CSS.escape(id)}"]`);if(n)n.focus()}
   if(e.key==='Escape'&&modal){modal=null;render()}
+  else if(e.key==='Escape'&&chatOpen){chatOpen=false;render()}
 });
 
 /* ---------- networking (PeerJS, browser to browser) ---------- */
@@ -597,6 +818,7 @@ function hostData(c,d){
   lastSeen=Date.now();
   if(!online){online=true;render()}
   if(d.t==='ping'){try{c.send({t:'pong'})}catch(e){}return}
+  if(d.t==='chat')return addChat(1,d.m);
   if(d.t==='act')act(1,d.a);
 }
 function startGuest(){
@@ -664,6 +886,14 @@ document.addEventListener('click',e=>{
     case 'stock':if(canDraw())send({t:'draw',src:'stock'});break;
     case 'pick':if(canDraw()&&V.canPick)send({t:'draw',src:'discard'});break;
     case 'flip':doFlip();break;
+    case 'chat':chatOpen=!chatOpen;$('#pop').innerHTML='';render();if(chatOpen)setTimeout(()=>{const l=$('#clist');if(l)l.scrollTop=1e6},50);break;
+    case 'chatclose':chatOpen=false;render();break;
+    case 'ctab':chatTab=b.dataset.tab;chatListKey='';renderChat();break;
+    case 'cemo':if(EMO.includes(b.dataset.v))sendChat({k:'emoji',v:b.dataset.v});break;
+    case 'cstk':sendChat({k:'sticker',v:b.dataset.v});break;
+    case 'ctaunt':{const t=TAUNTS[+b.dataset.i];if(t)sendChat({k:'text',v:t});break}
+    case 'sg':{const m=sugg&&sugg[+b.dataset.i];if(m)sendChat(m);sugg=null;renderSugg();break}
+    case 'sgx':sugg=null;renderSugg();break;
     case 'jk':if(V&&V.phase==='pick'&&V.picker===V.me){b.disabled=true;send({t:'joker',i:+b.dataset.i,n:+b.dataset.n})}break;
     case 'sound':soundOn=!soundOn;store.set('rummy13-sound',soundOn);if(soundOn){audio();ting()}render();break;
     case 'sort':layout=sortLayout(V.hand,V.wr);sel.clear();saveLayout();render();break;
@@ -679,7 +909,7 @@ document.addEventListener('click',e=>{
     case 'hideresult':hideResult=dkey;render();break;
     case 'showresult':hideResult='';render();break;
     case 'leave':modal={t:'leave'};render();break;
-    case 'confirmleave':modal=null;destroyPeer();V=null;S=null;role=null;dkey='';lobby={view:'start',msg:'',err:''};render();break;
+    case 'confirmleave':modal=null;destroyPeer();V=null;S=null;role=null;dkey='';chatOpen=false;lastPopN=null;sugg=null;chatListKey='';lobby={view:'start',msg:'',err:''};render();break;
   }
 });
 function modalHTMLLobby(){return `<div class="panel rules">${rulesHTML()}<div class="btns"><button class="gold" data-act="close">Got it</button></div></div>`}
